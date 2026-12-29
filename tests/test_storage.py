@@ -80,6 +80,26 @@ def test_vetoes(store, data_dir):
     assert (data_dir / "vetos.txt").read_text() == ""
 
 
+def test_pick_history_records_newest_first(store, data_dir):
+    (data_dir / "restaurant_last.txt").write_text("EVOS\n")
+    assert store.last_picks("restaurants") == ["EVOS"]
+    store.record_pick("restaurants", "chipotle")
+    assert store.last_picks("restaurants") == ["CHIPOTLE", "EVOS"]
+    assert (data_dir / "restaurant_last.txt").read_text() == "CHIPOTLE\nEVOS\n"
+
+
+def test_pick_history_is_per_list(store, data_dir):
+    store.record_pick("restaurants", "EVOS")
+    assert store.last_picks("restaurants") == ["EVOS"]
+    assert store.last_picks("drivers") == []
+    assert not (data_dir / "driver_last.txt").exists()
+
+
+def test_pick_history_normalizes_names(store, data_dir):
+    (data_dir / "restaurant_last.txt").write_text("evos\n")
+    assert store.last_picks("restaurants") == ["EVOS"]
+
+
 def test_bundled_data_files_parse():
     # The seed lists shipped in data/ must load cleanly.
     store = Store(DEFAULT_DATA_DIR)

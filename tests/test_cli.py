@@ -4,6 +4,7 @@ import io
 import pytest
 
 from lunchbot import cli, core
+from lunchbot.config import Config
 
 
 @pytest.fixture
@@ -43,3 +44,8 @@ def test_close_voting(run, data_dir):
 def test_chat(run, monkeypatch):
     monkeypatch.setattr("sys.stdin", io.StringIO("list drivers\n"))
     assert "JEREMY, 1" in run("chat", "--user", "alice")
+
+
+def test_make_bot_uses_configured_avoid_last_picks(data_dir):
+    bot = cli.make_bot(Config(data_dir=data_dir, avoid_last_picks=3))
+    assert bot.avoid_last_picks == 3
