@@ -1,5 +1,6 @@
 import ast
 import datetime
+import random
 from pathlib import Path
 
 import pytest
@@ -143,6 +144,54 @@ def test_pick_from_empty_list(bot, data_dir):
     (data_dir / "restaurants.txt").write_text("")
     assert bot.pick("restaurants") is None
     assert "No restaurants to pick from" in bot.daily_pick(MONDAY).text
+
+
+def test_pick_skips_recent_picks(bot, data_dir):
+    (data_dir / "restaurants.txt").write_text("A, 1\nB, 1\n")
+    assert [bot.pick("restaurants").name for _ in range(3)] == ["B", "A", "B"]
+    assert (data_dir / "restaurant_last.txt").read_text() == "B\nA\nB\n"
+
+
+def test_pick_skips_last_n_picks(store, data_dir):
+    (data_dir / "restaurants.txt").write_text("A, 1\nB, 1\nC, 1\n")
+    bot = Bot(store, rng=FixedRandom(), avoid_last_picks=2)
+    assert [bot.pick("restaurants").name for _ in range(4)] == ["C", "B", "A", "C"]
+
+
+def test_pick_falls_back_when_everything_was_picked_recently(bot, data_dir):
+    (data_dir / "restaurants.txt").write_text("ONLY, 1\n")
+    assert [bot.pick("restaurants").name for _ in range(2)] == ["ONLY", "ONLY"]
+
+
+def test_avoid_last_picks_can_be_disabled(store, data_dir):
+    (data_dir / "restaurants.txt").write_text("A, 1\nB, 1\n")
+    bot = Bot(store, rng=FixedRandom(), avoid_last_picks=0)
+    assert [bot.pick("restaurants").name for _ in range(2)] == ["B", "B"]
+
+
+def test_pick_with_seeded_rng_skips_the_last_pick(store, data_dir):
+    (data_dir / "restaurants.txt").write_text("A, 3\nB, 2\nC, 1\n")
+    bot = Bot(store, rng=random.Random(1234))
+    picks = [bot.pick("restaurants").name for _ in range(12)]
+    assert all(previous != current for previous, current in zip(picks, picks[1:], strict=False))
+    assert picks == ["C", "A", "B", "C", "B", "A", "C", "A", "C", "A", "B", "C"]
+
+
+def test_pick_does_not_fall_back_to_zero_weight(store, data_dir):
+    (data_dir / "restaurants.txt").write_text("ONLY, 1\nZERO, 0\n")
+    (data_dir / "restaurant_last.txt").write_text("ONLY\n")
+    bot = Bot(store, avoid_last_picks=1)
+    assert bot.pick("restaurants").name == "ONLY"
+
+
+def test_pick_records_driver_history(bot, data_dir):
+    bot.pick("drivers")
+    assert (data_dir / "driver_last.txt").read_text() == "JEREMY\n"
+
+
+def test_negative_avoid_last_picks_is_rejected(store):
+    with pytest.raises(ValueError):
+        Bot(store, avoid_last_picks=-1)
 
 
 @pytest.mark.parametrize(

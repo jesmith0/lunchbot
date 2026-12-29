@@ -11,6 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import get_args
 
+from lunchbot.config import DEFAULT_AVOID_LAST_PICKS
 from lunchbot.messages import Action, Icon, Mention, Message
 from lunchbot.storage import Entry, ListName, Store, normalize
 
@@ -65,10 +66,14 @@ class Bot:
         store: Store,
         rng: random.Random | None = None,
         today: Callable[[], datetime.date] | None = None,
+        avoid_last_picks: int = DEFAULT_AVOID_LAST_PICKS,
     ) -> None:
+        if avoid_last_picks < 0:
+            raise ValueError("avoid_last_picks must be 0 or greater")
         self.store = store
         self.rng = rng or random.Random()
         self._today = today
+        self.avoid_last_picks = avoid_last_picks
 
     def today(self) -> datetime.date:
         return self._today() if self._today else datetime.date.today()
@@ -222,8 +227,21 @@ class Bot:
         return Message.of("It has been decided! Go forth and lunch..", icon=Icon.DONE)
 
     def pick(self, list_name: ListName) -> Entry | None:
-        """A weighted random entry. Entries with weight 0 or less are never picked."""
+        """A weighted random entry. Entries with weight 0 or less are never picked.
+
+        Recent picks are skipped when possible so the same entry is not selected
+        twice in a row. If every candidate was picked recently, all are considered
+        again.
+        """
         entries = [e for e in self.store.entries(list_name) if e.weight > 0]
         if not entries:
             return None
-        return self.rng.choices(entries, weights=[e.weight for e in entries])[0]
+
+        candidates = entries
+        if self.avoid_last_picks:
+            recent = set(self.store.last_picks(list_name)[: self.avoid_last_picks])
+            candidates = [e for e in entries if e.name not in recent] or entries
+
+        choice = self.rng.choices(candidates, weights=[e.weight for e in candidates])[0]
+        self.store.record_pick(list_name, choice.name)
+        return choice

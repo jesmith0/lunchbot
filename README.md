@@ -10,7 +10,7 @@
 ![Last commit](https://img.shields.io/github/last-commit/jesmith0/lunchbot)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-A chat bot that picks where the team goes for lunch and who drives. Picks are weighted, and the team can vote restaurants up or down or veto a pick.
+A chat bot that picks where the team goes for lunch and who drives. Picks are weighted and avoid repeating recent choices when possible, and the team can vote restaurants up or down or veto a pick.
 
 lunchbot was built for HipChat, which shut down in 2019. The bot logic is now platform-neutral; Slack support is in progress ([#12](https://github.com/jesmith0/lunchbot/issues/12)). Until then you can try it in your terminal with `uv run lunchbot chat`.
 
@@ -48,6 +48,7 @@ Send these to the bot (`/lunchbot <command>` in chat, or just `<command>` in `lu
 | `lunchbot/config.py` | Settings read from environment variables |
 | `lunchbot/web.py`, `lunchbot.wsgi` | Flask app and its mod_wsgi entry point |
 | `data/restaurants.txt`, `data/drivers.txt` | Lists in `NAME, WEIGHT` format |
+| `data/restaurant_last.txt`, `data/driver_last.txt` | Recent picks for each list, newest first |
 | `data/vetos.txt` | Current veto votes, or `DISABLED` |
 
 ## Configuration
@@ -57,6 +58,7 @@ All settings come from environment variables. Copy `.env.example` to `.env`, fil
 | Variable | Purpose |
 | --- | --- |
 | `LUNCHBOT_DATA_DIR` | Folder holding the list files. Defaults to `data/` in this repo. |
+| `LUNCHBOT_AVOID_LAST_PICKS` | How many of the most recent picks to skip when choosing. `0` disables it. Defaults to `1`. |
 
 ## History
 

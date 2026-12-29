@@ -18,6 +18,10 @@ logger = logging.getLogger(__name__)
 ListName = Literal["restaurants", "drivers"]
 
 LIST_FILES: dict[ListName, str] = {"restaurants": "restaurants.txt", "drivers": "drivers.txt"}
+LAST_FILES: dict[ListName, str] = {
+    "restaurants": "restaurant_last.txt",
+    "drivers": "driver_last.txt",
+}
 VETO_FILE = "vetos.txt"
 VOTING_DISABLED = "DISABLED"
 
@@ -103,6 +107,21 @@ class Store:
 
     def _save(self, list_name: ListName, entries: list[Entry]) -> None:
         self._write(self._path(LIST_FILES[list_name]), "".join(e.to_line() for e in entries))
+
+    # -- pick history --------------------------------------------------------
+
+    def last_picks(self, list_name: ListName) -> list[str]:
+        """Names picked for this list, most recent first."""
+        return [
+            normalize(line)
+            for line in self._read_lines(self._path(LAST_FILES[list_name]))
+            if line.strip()
+        ]
+
+    def record_pick(self, list_name: ListName, name: str) -> None:
+        """Record a pick so future picks can avoid repeating recent ones."""
+        picks = [normalize(name), *self.last_picks(list_name)]
+        self._write(self._path(LAST_FILES[list_name]), "".join(f"{p}\n" for p in picks))
 
     # -- vetoes --------------------------------------------------------------
 

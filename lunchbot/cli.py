@@ -12,7 +12,7 @@ from lunchbot.storage import Store
 
 
 def make_bot(config: Config) -> Bot:
-    return Bot(Store(config.data_dir))
+    return Bot(Store(config.data_dir), avoid_last_picks=config.avoid_last_picks)
 
 
 def make_adapter(config: Config) -> ChatAdapter:
