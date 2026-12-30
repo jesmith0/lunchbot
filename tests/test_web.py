@@ -24,3 +24,9 @@ def test_lunchbot_page(client):
 def test_hipchat_webhook_is_gone(client):
     # HipChat shut down in 2019; its webhook endpoint was removed in #9.
     assert client.post("/lunchbot", data="{}").status_code == 405
+
+
+def test_healthz(client):
+    resp = client.get("/healthz")
+    assert resp.status_code == 200
+    assert resp.data == b"ok"

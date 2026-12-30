@@ -69,3 +69,16 @@ jobs:
 
       - name: Run tests
         run: uv run --locked pytest -v
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and smoke-test the Compose service
+        run: |
+          docker compose up --build --wait --wait-timeout 90
+          curl -fsS http://127.0.0.1:8000/healthz
+          docker compose exec -T lunchbot sh -c 'test "$(id -u)" != 0 && test -w /data'
+      - name: Clean up
+        if: always()
+        run: docker compose down --volumes

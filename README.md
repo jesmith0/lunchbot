@@ -72,6 +72,25 @@ It was a humble project, but it was fun, it gave us something to build together,
 
 The bot lived in HipChat, in rooms named *The Force Awakens* and *Rogue One*, until HipChat was shut down in 2019. In 2026 the repo was dusted off: leftover merge conflicts resolved, tests and CI added, and the code moved to modern Python.
 
+## Deploy on a small VM
+
+Install Docker with Compose v2, clone the repo, and run from its root:
+
+```sh
+docker compose up -d --build --wait
+curl -fsS http://127.0.0.1:8000/healthz
+docker compose exec lunchbot lunchbot chat
+```
+
+The web app listens on the VM's loopback interface. Use a reverse proxy with
+HTTPS if you need public access. The health check tests the web process only.
+Compose does not schedule announcements or connect a chat platform.
+
+The named volume starts empty. In the console, try `add restaurant Tacos`,
+`add driver Sam`, then `quit`. The lists in `/data` survive rebuilds and
+`docker compose down`. Avoid `down -v` unless you intend to delete them.
+After pulling updates, rerun the first command above.
+
 ## Development
 
 Requires Python 3.12 or newer and [uv](https://docs.astral.sh/uv/).

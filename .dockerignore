@@ -1,0 +1,8 @@
+*
+!pyproject.toml
+!README.md
+!LICENSE
+!lunchbot/
+!lunchbot/**
+**/__pycache__/
+**/*.pyc

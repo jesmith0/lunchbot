@@ -16,5 +16,10 @@ def lunchbot() -> str:
     return render_template("lunchbot.html")
 
 
+@app.get("/healthz")
+def healthz() -> str:
+    return "ok"
+
+
 if __name__ == "__main__":
     app.run(debug=True)
